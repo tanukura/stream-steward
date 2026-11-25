@@ -45,13 +45,16 @@ def build_manifest(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> BentoAp
         app_id="stream-steward",
         name="Stream Steward",
         version=__version__,
+        tier="tier2_cartridge",
+        status="experimental",
+        sunset_date="2027-01-31",
         description="Agnostic 3-stage upstream drift analyzer and isolated worktree wrapper sync pipeliner.",
         base_url=f"http://{host}:{port}",
         port=port,
         provides=["streams.drift", "streams.triage", "streams.sync_pipeline"],
         consumes=["pr.reviews", "models.vault"],
         event_topics=["stream.drift_detected", "stream.sync_completed"],
-        event_subscriptions=["pr.reviewed", "model.verified"],
+        event_subscriptions=["pr.reviewed", "model.verified", "cluster.*"],
     )
 
 
@@ -69,8 +72,13 @@ def create_app(
     bus = event_bus or BentoEventBus(registry=reg)
     manifest = build_manifest(host=host, port=port)
 
+    bento_inbox: list[dict[str, Any]] = []
+
     def _on_bento_event(evt: BentoEvent) -> None:
         log.info("Received Bento event %s from %s", evt.topic, evt.source_app)
+        bento_inbox.append(evt.model_dump())
+        if len(bento_inbox) > 100:
+            del bento_inbox[:-100]
 
     @asynccontextmanager
     async def lifespan(app_inst: FastAPI):
@@ -86,6 +94,7 @@ def create_app(
     app.state.registry = reg
     app.state.event_bus = bus
     app.state.manifest = manifest
+    app.state.bento_inbox = bento_inbox
 
     app.add_middleware(
         CORSMiddleware,
@@ -185,7 +194,8 @@ def create_app(
                     "surface_hits": report.surface_hits,
                     "summary": report.summary,
                 },
-                push_to_peers=False,
+                push_to_peers=True,
+                async_push=True,
             )
         return {"stream": updated.model_dump(), "report": report.model_dump()}
 
@@ -213,7 +223,8 @@ def create_app(
                     "status": run.status.value,
                     "tests_passed": run.tests_passed,
                 },
-                push_to_peers=False,
+                push_to_peers=True,
+                async_push=True,
             )
         return run.model_dump()
 
