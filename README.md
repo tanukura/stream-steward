@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This repository has moved into the [`tanukura/tanukura-tools`](https://github.com/tanukura/tanukura-tools) monorepo** under [`stream-steward/`](https://github.com/tanukura/tanukura-tools/tree/main/stream-steward) (MIT licensed). Active development continues there.
+
 <div align="center">
 
 <a href="https://github.com/tanukura">
