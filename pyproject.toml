@@ -7,7 +7,7 @@ name = "stream-steward"
 version = "0.0.1"
 description = "Upstream drift analyzer and wrapper sync pipeliner — Tanukura Bento Suite."
 readme = "README.md"
-license = { text = "AGPL-3.0-only" }
+license = { text = "MIT" }
 authors = [{ name = "Tanukura" }]
 requires-python = ">=3.12"
 dependencies = [
